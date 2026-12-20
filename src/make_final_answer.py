@@ -14,6 +14,9 @@ PROBS = sys.argv[3] if len(sys.argv) > 3 else os.path.join(ART, 'model_probs_val
 SPAN_PATH = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ART, 'span_roberta_large_test_ep3.pkl')
 OUT_PATH = sys.argv[2] if len(sys.argv) > 2 else os.path.join(ROOT, 'answer.csv')
 
+for path, name in [(PROBS, 'model_probs_val_test.pkl'), (SPAN_PATH, 'span_roberta_large_test_ep3.pkl')]:
+    if not path or not os.path.exists(path):
+        raise FileNotFoundError(f'Missing required artifact {name}: {path}')
 with open(PROBS, 'rb') as f:
     d = pickle.load(f)
 Mt12, Mt_f = d['Mt12'], d['Mt_final']
@@ -22,11 +25,9 @@ Ad = {str(cid): {str(r.cand): float(r.p12) for r in g.itertuples(index=False)}
       for cid, g in Mt12.groupby('cid')}
 Bd = {str(cid): {str(r.cand): float(r.p_final) for r in g.itertuples(index=False)}
       for cid, g in Mt_f.groupby('cid')}
-span = {}
-if SPAN_PATH and os.path.exists(SPAN_PATH):
-    with open(SPAN_PATH, 'rb') as f:
-        recs = pickle.load(f)
-    span = {str(r['cid']): r for r in recs}
+with open(SPAN_PATH, 'rb') as f:
+    recs = pickle.load(f)
+span = {str(r['cid']): r for r in recs}
 BASE_THR = {'Goods': 0.92, 'Realty': 0.90, 'Services': 0.64, 'Transport': 0.88}
 ALPHA = {'Goods': 0.3, 'Realty': 0.3, 'Services': 0.3, 'Transport': 0.3}
 BETA = {'Goods': 0.2, 'Realty': 0.2, 'Services': 0.0, 'Transport': 0.2}

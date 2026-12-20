@@ -138,8 +138,7 @@ Realty (`REALTY_REPEAT=2`), а в финальном ансамбле её ве�
 ### Как выбирался финальный ансамбль и границы выводов
 
 Самостоятельная span-модель на `val` давала macro `0.8757-0.8798`, то есть
-ниже QA-мета-ансамбля, но как дополнительная ветка финального ансамбля из 
-она улучшила итоговый результат. Без span-ветки финальный ответ
+ниже QA-мета-ансамбля, но как дополнительная ветка финального ансамбля из п. 4 она улучшила итоговый результат. Без span-ветки финальный ответ
 соответствовал test `0.87447`, после добавления span и калибровочной ветки
 итоговый test стал `0.88760`.
 
@@ -196,19 +195,30 @@ for FOLD in 0 1 2 3 4; do
   MODEL_NAME=ai-forever/ruBert-large TAG=bert FOLD=$FOLD EPOCHS=1 python src/qa_oof.py
 done
 
+MODEL_NAME=ai-forever/ruRoberta-large TAG=qa_win_roberta EPOCHS=2 python src/qa_train.py
+MODEL_NAME=ai-forever/ruRoberta-large TAG=qa_win_roberta_ep1 CKPT=artifacts/qa_win_roberta_ep1.pt python src/qa_infer.py
+MODEL_NAME=ai-forever/ruBert-large TAG=qa_win_bert EPOCHS=2 python src/qa_train.py
+MODEL_NAME=ai-forever/ruBert-large TAG=qa_win_bert_ep1 CKPT=artifacts/qa_win_bert_ep1.pt python src/qa_infer.py
+
+python src/build_4qa_table.py
 python src/oof_meta.py
 python src/predict_final.py
+python src/build_final_probs.py
 
-# Для финального answer.csv нужны артефакты artifacts/model_probs_val_test.pkl
-# и artifacts/span_roberta_large_test_ep3.pkl; они получены отдельными ветками
-# p12/p_final и полноконтекстной span-моделью на ruRoberta-large.
+MODEL_NAME=ai-forever/ruRoberta-large TRAIN=data/train_clean_v2.csv EPOCHS=3 SVC_REPEAT=3 REALTY_REPEAT=2 python src/span_train.py
+MODEL_NAME=ai-forever/ruRoberta-large CKPT=artifacts/span_roberta_large_ep3.pt python src/span_infer.py
+
 python src/make_final_answer.py
 ```
 
-`src/predict_final.py` сохраняет базовый мета-прогноз и
-`artifacts/final_oof_models.pkl`, а `src/make_final_answer.py` перезаписывает
-`answer.csv` финальным ансамблем. 
-Версии, на которых проверялось решение: `catboost 1.2.10`, `numpy`, `pandas`, `scikit-learn`, `torch 2.11`, `transformers 5.5`. 
+`src/predict_final.py` обучает финальный мета-бленд и сохраняет
+`artifacts/final_oof_models.pkl`.
+`src/build_final_probs.py` собирает `artifacts/model_probs_val_test.pkl`,
+`src/span_train.py` и `src/span_infer.py` - `artifacts/span_roberta_large_test_ep3.pkl`.
+Cоздаёт итоговый `answer.csv` `src/make_final_answer.py`. 
+
+Версии, на которых проверялось решение: `catboost 1.2.10`, `numpy`, `pandas`,
+`scikit-learn`, `torch 2.11`, `transformers 5.5`.
 
 ## Структура
 
@@ -217,9 +227,14 @@ python src/make_final_answer.py
   чистка train-разметки;
 - `src/build_qa_dataset.py`, `src/make_folds.py` - подготовка данных;
 - `src/qa_windows.py`, `src/qa_oof.py` - оконные QA-модели;
+- `src/qa_train.py`, `src/qa_infer.py`, `src/calib_ids_v2.csv` -
+  калибровочные QA-модели для ветки `p12`;
+- `src/build_4qa_table.py` - таблица признаков с четырьмя QA-источниками;
 - `src/meta_features.py`, `src/oof_meta.py` - признаки и grouped OOF
   мета-ансамбля;
-- `src/predict_final.py` - обучение финального мета-бленда и базовый прогноз;
+- `src/predict_final.py` - обучение финального мета-бленда;
+- `src/build_final_probs.py` - вероятности `p12` и `p_final` для val/test;
+- `src/span_train.py`, `src/span_infer.py` - полноконтекстная span-модель;
 - `src/make_final_answer.py` - сборка финального ансамбля и запись
   `answer.csv`;
 - `answer.csv` - финальные предсказания для `test.csv`.

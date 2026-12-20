@@ -1333,7 +1333,7 @@ def main():
     p.add_argument('--val', required=True)
     p.add_argument('--test', default=None)
     p.add_argument('--model', default='hybrid_model.joblib')
-    p.add_argument('--output', default='answer.csv')
+    p.add_argument('--output', default='artifacts/hybrid_v11_answer.csv')
     p.add_argument('--folds', type=int, default=5)
     p.add_argument('--artifacts-dir', default='artifacts')
     args = p.parse_args()
